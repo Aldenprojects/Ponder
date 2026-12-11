@@ -3,378 +3,876 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ponder</title>
+<title>Ponder: stock calls, dated and graded in public</title>
+<meta name="description" content="Four outcomes for each stock, weighed and logged with a date, then graded in public a year later, misses included.">
+<meta name="theme-color" content="#07080d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  /* Motion gate: hide the hero only when motion is allowed and JS runs. A failsafe reveals it if GSAP never loads. */
+  (function () {
+    var d = document.documentElement;
+    d.classList.add("js");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      d.classList.add("intro");
+      setTimeout(function () { d.classList.remove("intro"); }, 3500);
+    }
+  })();
+</script>
 <style>
 :root {
-  /* Ink-blue research desk: one dark world, slate neutrals, muted sage-green accent for "the call", steel blue for data. Single column, numbers in mono. */
-  --bg: #0e1319;
-  --panel: #151c25;
-  --line: #263140;
-  --ink: #e6ebf1;
-  --muted: #8b97a8;
-  --accent: #7fae8f;
-  --steel: #6fa3d9;
-  --down: #d9786f;
-  --up: #a8d5b6;
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
-  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Night observatory: near-black ink, glass panels, violet for the call, mint up, coral down, gold for the weighted target. */
+  --bg: #07080d;
+  --bg-2: #0b0d15;
+  --glass: rgba(255, 255, 255, 0.035);
+  --glass-2: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --ink: #eef0f6;
+  --muted: #8b91a3;
+  --faint: #5b6174;
+  --violet: #b9a7ff;
+  --violet-deep: #7c66f0;
+  --mint: #5ce1b4;
+  --coral: #ff8a7a;
+  --amber: #f2c46b;
+  --gold: #f2c46b;
+  --display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 18px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
-a { color: var(--steel); }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
-
-/* Nav */
-nav { position: sticky; top: 0; z-index: 10; background: rgba(14,19,25,0.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
-nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-weight: 600; font-size: 22px; color: var(--ink); text-decoration: none; letter-spacing: 0.01em; }
-.brand span { color: var(--accent); }
-nav ul { list-style: none; display: flex; gap: 20px; margin: 0; padding: 0; flex-wrap: wrap; }
-nav ul a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
-nav ul a:hover { color: var(--ink); }
-
-section { padding: 56px 0; border-bottom: 1px solid var(--line); }
-h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
-h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.12; }
-h2 { font-size: 28px; margin-bottom: 16px; }
-h3 { font-size: 19px; margin: 24px 0 8px; }
-.lede { color: var(--muted); max-width: 62ch; font-size: 17px; margin: 16px 0 0; }
-.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body::after { /* film grain */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+a { color: var(--violet); text-underline-offset: 0.2em; }
+::selection { background: rgba(185, 167, 255, 0.35); }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Notice */
-.notice { margin-top: 24px; border: 1px solid var(--accent); border-radius: 8px; padding: 14px 16px; max-width: 70ch; font-size: 14px; color: var(--ink); background: rgba(127,174,143,0.08); }
-.notice strong { color: var(--accent); }
+/* ---------- Progress + nav ---------- */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--violet-deep), var(--violet), var(--mint)); }
+.nav { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 50; width: min(1040px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: rgba(11, 13, 21, 0.72); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); transition: border-color 0.4s, background 0.4s; }
+.nav.scrolled { border-color: var(--line-2); background: rgba(11, 13, 21, 0.86); }
+.brand { font-family: var(--display); font-size: 26px; line-height: 1; color: var(--ink); text-decoration: none; letter-spacing: 0.01em; }
+.brand i { color: var(--violet); font-style: normal; }
+.links { position: relative; display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.links a { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; transition: color 0.3s; }
+.links a:hover, .links a[aria-current="true"] { color: var(--ink); }
+.indicator { position: absolute; top: 0; left: 0; height: 40px; width: 0; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line); opacity: 0; transition: transform 0.5s var(--ease), width 0.5s var(--ease), opacity 0.3s; }
+.nav-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.nav-cta .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 0 rgba(92, 225, 180, 0.6); animation: ping 2.4s infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(92, 225, 180, 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(92, 225, 180, 0); } }
+.menu-btn { display: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--ink); cursor: pointer; }
+.menu-btn .ln { display: block; width: 16px; height: 1.5px; margin: 4px auto; background: currentColor; transition: transform 0.4s var(--ease), opacity 0.3s; }
+.menu-btn[aria-expanded="true"] .ln:nth-child(2) { transform: translateY(2.75px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] .ln:nth-child(3) { transform: translateY(-2.75px) rotate(-45deg); }
+.overlay { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; justify-content: center; padding: 100px 28px 40px; background: rgba(7, 8, 13, 0.96); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ease), visibility 0.4s; }
+.overlay.open { opacity: 1; visibility: visible; }
+.overlay ul { list-style: none; margin: 0; padding: 0; }
+.overlay li { overflow: hidden; }
+.overlay a { display: block; padding: 6px 0; font-family: var(--display); font-size: 44px; line-height: 1.15; color: var(--ink); text-decoration: none; transform: translateY(110%); transition: transform 0.6s var(--ease); }
+.overlay.open a { transform: none; }
+.overlay li:nth-child(2) a { transition-delay: 0.05s; } .overlay li:nth-child(3) a { transition-delay: 0.1s; } .overlay li:nth-child(4) a { transition-delay: 0.15s; } .overlay li:nth-child(5) a { transition-delay: 0.2s; }
+.overlay a span { font-family: var(--mono); font-size: 13px; color: var(--faint); margin-right: 12px; vertical-align: middle; }
+@media (max-width: 860px) { .links, .nav-cta { display: none; } .menu-btn { display: block; } }
 
-/* Call card + chart */
-.call { margin-top: 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
-.call-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: baseline; }
-.call-head .t { font-family: var(--display); font-size: 20px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
-.stat { border-top: 2px solid var(--line); padding-top: 8px; }
-.stat .k { font-size: 12px; color: var(--muted); }
-.stat .v { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; }
-.stat.hl { border-top-color: var(--accent); }
-.chart { width: 100%; overflow-x: auto; margin-top: 16px; }
-.chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
-.caption { font-size: 13px; color: var(--muted); margin-top: 8px; }
-
-/* Table */
-.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
-table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 14px; }
-th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); }
-th:first-child, td:first-child { text-align: left; }
-thead th { color: var(--muted); font-weight: 500; font-size: 13px; background: var(--panel); }
-td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-td:first-child { font-family: var(--body); color: var(--muted); }
-tr:last-child td { border-bottom: 0; }
-.col-base { color: var(--accent); }
-.neg { color: var(--down); }
-.pos { color: var(--up); }
-
-/* Written analysis */
-.prose { max-width: 70ch; margin: 0; }
-
-/* Model tool */
-.tool { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; }
-@media (max-width: 760px) { .tool { grid-template-columns: 1fr; } }
-.presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.presets button { font: inherit; font-size: 14px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-.presets button:hover { border-color: var(--steel); }
-.presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.slider { margin-bottom: 14px; }
-.slider label { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
-.slider label output { font-family: var(--mono); color: var(--ink); }
-.slider input { width: 100%; accent-color: var(--steel); }
-.result { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; align-content: start; }
-.result .big { font-family: var(--mono); font-size: 34px; font-variant-numeric: tabular-nums; }
-.result .row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.result .row span:last-child { font-family: var(--mono); }
+/* ---------- Type ---------- */
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(46px, 8.4vw, 104px); line-height: 0.98; }
+h1 em, h2 em { font-style: italic; color: var(--violet); }
+h2 { font-size: clamp(36px, 5.4vw, 64px); line-height: 1.02; }
+h3 { font-size: 26px; line-height: 1.15; }
+.kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.kicker::before { content: ""; width: 22px; height: 1px; background: var(--violet); }
+.lede { color: var(--muted); font-size: clamp(17px, 1.6vw, 19px); max-width: 60ch; margin: 22px 0 0; }
+.prose { max-width: 68ch; margin: 0; color: #d6d9e3; }
 .small { font-size: 13px; color: var(--muted); }
+.caption { font-size: 13px; color: var(--muted); margin: 12px 0 0; max-width: 90ch; }
+.split-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.split-word { display: inline-block; }
 
-/* Method */
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.step { border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-.step .n { font-family: var(--mono); color: var(--accent); font-size: 13px; }
-.step p { margin: 6px 0 0; font-size: 15px; }
+/* ---------- Hero ---------- */
+.hero { position: relative; min-height: 100svh; padding: 150px 0 40px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.aurora { position: absolute; inset: -20% -10% auto -10%; height: 120%; z-index: 0; pointer-events: none; filter: blur(70px); opacity: 0.55; }
+.aurora b { position: absolute; border-radius: 50%; display: block; }
+.aurora .a1 { width: 46vw; height: 46vw; left: 8%; top: 4%; background: radial-gradient(circle, rgba(124, 102, 240, 0.75), transparent 65%); }
+.aurora .a2 { width: 38vw; height: 38vw; right: 4%; top: 18%; background: radial-gradient(circle, rgba(92, 225, 180, 0.42), transparent 65%); }
+.aurora .a3 { width: 30vw; height: 30vw; left: 40%; top: 44%; background: radial-gradient(circle, rgba(242, 196, 107, 0.22), transparent 65%); }
+.gridlines { position: absolute; inset: 0; z-index: 0; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 72px 72px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%); opacity: 0.45; }
+.hero .wrap { position: relative; z-index: 1; width: 100%; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; font: 600 15px/1 var(--body); text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: background 0.3s, border-color 0.3s, color 0.3s; }
+.btn-primary { background: var(--violet); color: #120f24; }
+.btn-primary:hover { background: #cbbdff; }
+.btn-ghost { border-color: var(--line-2); color: var(--ink); background: var(--glass); }
+.btn-ghost:hover { border-color: var(--violet); }
+.btn svg { width: 16px; height: 16px; }
+.notice { margin-top: 28px; max-width: 72ch; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); font-size: 13.5px; color: var(--muted); }
+.notice strong { color: var(--ink); font-weight: 600; }
+html.intro .hero [data-in], html.intro .hero-title { opacity: 0; }
 
-/* Status pill */
-.pill { display: inline-block; font-family: var(--body); font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--steel); color: var(--steel); }
+/* ---------- Marquee ---------- */
+.marquee { position: relative; z-index: 1; margin-top: 56px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 42s linear infinite; }
+.marquee span { display: inline-flex; align-items: center; gap: 14px; padding: 14px 22px; font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.marquee span::after { content: "✦"; color: var(--violet); font-size: 10px; margin-left: 22px; }
+.marquee b { color: var(--ink); font-weight: 500; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } .nav-cta .dot { animation: none; } }
 
-/* Follow */
-.socials { display: flex; gap: 12px; flex-wrap: wrap; }
-.socials a { border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; text-decoration: none; color: var(--ink); font-size: 15px; }
-.socials a:hover { border-color: var(--accent); }
+/* ---------- Sections ---------- */
+section.block { position: relative; padding: 120px 0; }
+.sec-head { display: grid; gap: 18px; margin-bottom: 48px; }
+.panel { background: linear-gradient(180deg, var(--glass-2), var(--glass)); border: 1px solid var(--line); border-radius: var(--radius); }
 
-footer { padding: 32px 0 48px; font-size: 13px; color: var(--muted); }
-footer p { max-width: 80ch; }
+/* ---------- Call card ---------- */
+.callcard { position: relative; padding: 28px; overflow: hidden; }
+.callcard::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, rgba(185, 167, 255, 0.55), transparent 35%, transparent 65%, rgba(92, 225, 180, 0.35)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.call-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; }
+.call-head h3 { font-size: clamp(26px, 3.4vw, 36px); }
+.call-head h3 span { color: var(--muted); font-style: italic; }
+.tabs { display: inline-flex; gap: 6px; margin-bottom: 18px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); }
+.tabs[hidden] { display: none; }
+.tabs button { font: 500 14px var(--body); color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--glass-2); color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 24px; border-radius: 14px; overflow: hidden; background: var(--line); }
+.stat { padding: 18px 18px 16px; background: var(--bg-2); }
+.stat .k { font-size: 12.5px; color: var(--muted); }
+.stat .v { margin-top: 6px; font-family: var(--mono); font-size: clamp(22px, 2.6vw, 30px); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stat.hl .v { color: var(--violet); }
+.stat.gold .v { color: var(--gold); }
+@media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chart { margin-top: 22px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- Case cards ---------- */
+.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 920px) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .cases { grid-template-columns: 1fr; } }
+.case { position: relative; padding: 22px; transition: transform 0.5s var(--ease), border-color 0.4s; }
+.case:hover { transform: translateY(-4px); border-color: var(--line-2); }
+.case .name { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.case .name b { width: 9px; height: 9px; border-radius: 50%; }
+.case .ret { margin-top: 18px; font-family: var(--mono); font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
+.case .tgt { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.case .tgt span { font-family: var(--mono); color: var(--ink); }
+.prob { margin-top: 20px; }
+.prob .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 7px; }
+.prob .row span:last-child { font-family: var(--mono); color: var(--ink); }
+.bar { height: 6px; border-radius: 6px; background: var(--glass-2); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; }
+.case.base { border-color: rgba(185, 167, 255, 0.4); background: linear-gradient(180deg, rgba(185, 167, 255, 0.1), var(--glass)); }
+
+/* ---------- Table ---------- */
+details.drivers { margin-top: 22px; }
+details.drivers summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 14px; font-weight: 500; }
+details.drivers summary::-webkit-details-marker { display: none; }
+details.drivers summary::after { content: "+"; font-family: var(--mono); color: var(--violet); transition: transform 0.3s var(--ease); }
+details.drivers[open] summary::after { transform: rotate(45deg); }
+.tablewrap { margin-top: 16px; overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--muted); font-weight: 500; font-size: 12.5px; background: var(--bg-2); position: sticky; top: 0; }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td:first-child { font-family: var(--body); color: var(--muted); }
+tbody tr { transition: background 0.25s; }
+tbody tr:hover { background: var(--glass); }
+tr:last-child td { border-bottom: 0; }
+.col-base { color: var(--violet); }
+.neg { color: var(--coral); }
+.pos { color: var(--mint); }
+
+/* ---------- Thesis ---------- */
+.thesis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 56px; }
+@media (max-width: 860px) { .thesis { grid-template-columns: 1fr; } }
+.thesis article { padding: 26px; }
+.thesis .tag { font-family: var(--mono); font-size: 12px; color: var(--violet); letter-spacing: 0.1em; text-transform: uppercase; }
+.thesis h3 { margin: 14px 0 12px; }
+.thesis p { margin: 0; font-size: 15.5px; color: #d6d9e3; }
+
+/* ---------- Model ---------- */
+.tool { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .tool { grid-template-columns: 1fr; } }
+.controls { padding: 26px; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; margin-bottom: 26px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); }
+.seg button { position: relative; z-index: 1; font: 500 14px var(--body); color: var(--muted); background: transparent; border: 0; min-height: 40px; border-radius: 999px; cursor: pointer; transition: color 0.3s; }
+.seg button[aria-pressed="true"] { color: var(--ink); }
+.seg .pill-bg { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line-2); transition: transform 0.5s var(--ease); }
+.slider { margin-bottom: 20px; }
+.slider label { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.slider output { font-family: var(--mono); color: var(--ink); }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; --fill: 50%; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--violet) var(--fill), var(--glass-2) var(--fill)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--violet) var(--fill), var(--glass-2) var(--fill)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--ink); border: 4px solid var(--violet-deep); box-shadow: 0 0 0 6px rgba(185, 167, 255, 0.12); transition: transform 0.2s; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 4px solid var(--violet-deep); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.result { position: sticky; top: 100px; padding: 26px; display: grid; gap: 18px; }
+.result .big { font-family: var(--mono); font-size: clamp(40px, 5vw, 56px); letter-spacing: -0.04em; line-height: 1; }
+.result .ret-line { font-family: var(--mono); font-size: 18px; }
+.gauge { position: relative; height: 54px; margin: 6px 0 2px; }
+.gauge .track { position: absolute; left: 0; right: 0; top: 24px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255, 138, 122, 0.5), var(--glass-2) 40%, rgba(92, 225, 180, 0.5)); }
+.gauge .mk { position: absolute; top: 14px; width: 2px; height: 24px; margin-left: -1px; background: var(--ink); }
+.gauge .mk.w { background: var(--gold); }
+.gauge .mk em { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font: 500 11px var(--body); color: var(--muted); white-space: nowrap; font-style: normal; }
+.gauge .mk.w em { top: 28px; color: var(--gold); }
+.gauge .you { position: absolute; top: 18px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 0 6px rgba(185, 167, 255, 0.18), 0 0 24px rgba(185, 167, 255, 0.6); transition: left 0.5s var(--ease); }
+.rows { display: grid; }
+.rows div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.rows div span:last-child { font-family: var(--mono); color: var(--ink); }
+
+/* ---------- Method ---------- */
+.steps { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+.steps .rail { position: absolute; left: 26px; right: 26px; top: 42px; height: 1px; background: linear-gradient(90deg, var(--violet), var(--mint)); transform-origin: 0 50%; }
+@media (max-width: 860px) { .steps .rail { display: none; } }
+.step { position: relative; padding: 26px; }
+.step .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); border: 1px solid var(--violet); font-family: var(--mono); font-size: 13px; color: var(--violet); }
+.step p { margin: 18px 0 0; font-size: 17px; }
+.backtest { margin-top: 18px; padding: 26px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+@media (max-width: 620px) { .backtest { grid-template-columns: 1fr; } }
+.backtest .fig { font-family: var(--display); font-size: 64px; line-height: 0.9; color: var(--violet); }
+.backtest .fig small { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---------- Record ---------- */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--body); font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+.pill.soon { color: var(--muted); }
+.pill.soon::before { background: var(--amber); }
+
+/* ---------- Footer ---------- */
+footer { position: relative; padding: 90px 0 50px; border-top: 1px solid var(--line); overflow: hidden; }
+.foot-big { font-family: var(--display); font-size: clamp(80px, 18vw, 230px); line-height: 0.8; letter-spacing: -0.02em; color: transparent; -webkit-text-stroke: 1px var(--line-2); user-select: none; margin: 0 0 40px; }
+.foot-big i { -webkit-text-stroke: 0; color: var(--violet); font-style: normal; }
+footer p { max-width: 80ch; font-size: 13px; color: var(--muted); }
+.top-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; text-decoration: none; margin-top: 10px; }
 </style>
 </head>
 <body>
+<div class="progress" aria-hidden="true"></div>
 
-<nav aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="#top">Ponder<span>.</span></a>
-    <ul>
-      <li><a href="#analysis">Analysis</a></li>
-      <li><a href="#model">Try the model</a></li>
-      <li><a href="#method">Method</a></li>
-      <li><a href="#record">Track record</a></li>
-      <li><a href="#follow">Follow</a></li>
-    </ul>
-  </div>
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="#top">Ponder<i>.</i></a>
+  <ul class="links">
+    <li><a href="#call">The call</a></li>
+    <li><a href="#analysis">Analysis</a></li>
+    <li><a href="#model">Try the model</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#record">Track record</a></li>
+    <li class="indicator" aria-hidden="true"></li>
+  </ul>
+  <a class="nav-cta" href="#call" data-magnet><span class="dot" aria-hidden="true"></span><span data-latest>Latest call</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="overlay"><span class="sr">Open menu</span><span class="ln"></span><span class="ln"></span></button>
 </nav>
+<div class="overlay" id="overlay" aria-hidden="true">
+  <ul>
+    <li><a href="#call"><span>01</span>The call</a></li>
+    <li><a href="#analysis"><span>02</span>Analysis</a></li>
+    <li><a href="#model"><span>03</span>Try the model</a></li>
+    <li><a href="#method"><span>04</span>Method</a></li>
+    <li><a href="#record"><span>05</span>Track record</a></li>
+  </ul>
+</div>
 
-<header id="top">
-  <section>
-    <div class="wrap">
-      <div class="kicker">Stock calls, dated and graded in public</div>
-      <h1>Four outcomes, weighed. Graded a year later.</h1>
-      <p class="lede">Free scenarios and projections on the stocks making headlines, or about to. Ponder exists to build understanding, and to show that the market can be reasonably understood one company at a time.</p>
-      <div class="notice"><strong>Not financial advice.</strong> Ponder publishes the author's own scenarios and estimates for education and discussion. Nothing here is a recommendation to buy or sell any security. Forecasts can be wrong, and past results don't predict future ones. Do your own research.</div>
-
-      <div class="call" aria-labelledby="call-title">
-        <div class="call-head">
-          <div class="t" id="call-title">AVGO (Broadcom): 12-month call</div>
-          <div class="small">Logged Nov 9, 2026 at the close &middot; graded Nov 2027 &middot; first checkpoint Dec 9, 2026</div>
-        </div>
-        <div class="stats">
-          <div class="stat"><div class="k">Price when logged</div><div class="v">$319.48</div></div>
-          <div class="stat hl"><div class="k">Probability-weighted target</div><div class="v">$499.52</div></div>
-          <div class="stat hl"><div class="k">Expected 12-month return</div><div class="v">+57.2%</div></div>
-          <div class="stat"><div class="k">No-opinion baseline</div><div class="v">+56.8%</div></div>
-        </div>
-        <div class="chart" id="chart" role="img" aria-label="Where AVGO could be in 12 months: Stress $135, Bear $272, Base $510, Bull $784, against today's $319.48 and a weighted target of $499.52"></div>
-        <p class="caption">Each dot is one case's 12-month price target; its size is the probability. The no-opinion baseline assumes consensus earnings and today's P/E.</p>
-      </div>
+<header class="hero" id="top">
+  <div class="aurora" aria-hidden="true"><b class="a1"></b><b class="a2"></b><b class="a3"></b></div>
+  <div class="gridlines" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="kicker" data-in>Stock calls, dated and graded in public</div>
+    <h1 class="hero-title" style="margin-top:22px">Four outcomes, <em>weighed.</em><br>Graded a year later.</h1>
+    <p class="lede" data-in>Free scenarios and projections on the stocks making headlines, or about to. Ponder exists to build understanding, and to show that the market can be reasonably understood one company at a time.</p>
+    <div class="hero-actions" data-in>
+      <a class="btn btn-primary" href="#call" data-magnet>See the latest call
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg></a>
+      <a class="btn btn-ghost" href="#model" data-magnet>Try the model</a>
     </div>
-  </section>
+    <div class="notice" data-in><strong>Not financial advice.</strong> Ponder publishes the author's own scenarios and estimates for education and discussion. Nothing here is a recommendation to buy or sell any security. Forecasts can be wrong, and past results don't predict future ones. Do your own research.</div>
+  </div>
+  <div class="marquee" aria-hidden="true" data-in><div class="marquee-track" id="marquee"></div></div>
 </header>
 
 <main>
-<section id="analysis">
+<section class="block" id="call" aria-labelledby="call-h">
   <div class="wrap">
-    <div class="kicker">Analysis</div>
-    <h2>AVGO: the four cases</h2>
-
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr><th scope="col">Driver</th><th scope="col">Stress</th><th scope="col">Bear</th><th scope="col" class="col-base">Base</th><th scope="col">Bull</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>AI revenue, next 12 months</td><td>$65B</td><td>$95B</td><td class="col-base">$115B</td><td>$130B</td></tr>
-          <tr><td>Rest of business</td><td>$50B</td><td>$52B</td><td class="col-base">$53B</td><td>$55B</td></tr>
-          <tr><td>Net margin (adjusted)</td><td>48%</td><td>52%</td><td class="col-base">55%</td><td>56%</td></tr>
-          <tr><td>Share count change</td><td>0%</td><td>0%</td><td class="col-base">&minus;1%</td><td>&minus;1.5%</td></tr>
-          <tr><td>EPS, next 12 months</td><td>$11.18</td><td>$15.48</td><td class="col-base">$18.90</td><td>$21.30</td></tr>
-          <tr><td>Exit P/E (on the following year's EPS)</td><td>11.0x</td><td>13.5x</td><td class="col-base">18.0x</td><td>23.0x</td></tr>
-          <tr><td>Following-year EPS growth</td><td>10%</td><td>30%</td><td class="col-base">50%</td><td>60%</td></tr>
-          <tr><td>12-month price target</td><td>$135</td><td>$272</td><td class="col-base">$510</td><td>$784</td></tr>
-          <tr><td>12-month return (incl. dividend)</td><td class="neg">&minus;56.8%</td><td class="neg">&minus;14.1%</td><td class="pos col-base">+60.6%</td><td class="pos">+146.2%</td></tr>
-          <tr><td>Probability</td><td>5%</td><td>22.5%</td><td class="col-base">50%</td><td>22.5%</td></tr>
-        </tbody>
-      </table>
+    <div class="sec-head">
+      <div class="kicker">The call</div>
+      <h2 id="call-h" data-split>Where it could be in <em>twelve months.</em></h2>
     </div>
-    <p class="caption">Consensus EPS for fiscal 2027 (Nov 2026 to Oct 2027, roughly the next 12 months): $19.47, the average of 48 analysts per Yahoo Finance, Nov 8, 2026. Forward P/E when logged: 16.4x. Probability-weighted EPS: $18.29.</p>
-
-    <h3>My thesis</h3>
-    <p class="prose">Broadcom stands on two legs: fast-growing AI chip sales and a steady software business. AI spending could slow, but Broadcom's long-term contracts with its biggest customers give me confidence it will hit its expected revenue. As investors see that revenue arrive, I expect them to pay more for each dollar of earnings, pushing the P/E from about 16.4x toward 18x.</p>
-
-    <h3>What would prove me wrong</h3>
-    <p class="prose">Broadcom relies on a handful of big partners to keep spending. If their spending on AI chips and data centers falls in 2027, the growth story weakens. The nearest warning sign would be Q4 AI revenue coming in below Broadcom's own $21.7B guidance, which would likely shake investors' trust.</p>
-
-    <h3>First test: Dec 9, 2026</h3>
-    <p class="prose">In the Q4 report, I'll be watching two things: whether AI revenue reaches the expected $21.7B, and what Broadcom says about its growth plans for next year. A fail could take a few forms, from revenue falling short to a weaker outlook for the year ahead.</p>
+    <div class="tabs" role="tablist" aria-label="Choose a call" hidden></div>
+    <div class="panel callcard" data-anim>
+      <div class="call-head">
+        <h3 id="call-title"></h3>
+        <div class="small" id="call-dates"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="chart" id="chart" role="img"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--ink)"></i>Today</span>
+        <span><i style="background:var(--gold)"></i>Probability-weighted target</span>
+        <span><i style="background:var(--violet)"></i>Base case</span>
+      </div>
+      <p class="caption">Each dot is one case's 12-month price target; its size is the probability. The no-opinion baseline assumes consensus earnings and today's P/E.</p>
+      <p class="caption" id="call-disclosure"></p>
+    </div>
   </div>
 </section>
 
-<section id="model">
+<section class="block" id="analysis" aria-labelledby="analysis-h">
   <div class="wrap">
-    <div class="kicker">Try the model</div>
-    <h2>Change the assumptions yourself</h2>
-    <p class="lede" style="margin:0 0 20px">Load a case, then move the sliders. The math matches the spreadsheet behind each call.</p>
+    <div class="sec-head">
+      <div class="kicker">Analysis</div>
+      <h2 id="analysis-h" data-split></h2>
+    </div>
+    <div class="cases" id="cases"></div>
+    <details class="drivers">
+      <summary>Every driver behind the four cases</summary>
+      <div class="tablewrap"><table id="table"></table></div>
+      <p class="caption" id="table-caption"></p>
+    </details>
+    <div class="thesis" id="thesis"></div>
+  </div>
+</section>
 
+<section class="block" id="model" aria-labelledby="model-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Try the model</div>
+      <h2 id="model-h" data-split>Change the <em>assumptions</em> yourself.</h2>
+      <p class="lede" style="margin:0">Load a case, then move the sliders. The math matches the spreadsheet behind each call.</p>
+    </div>
     <div class="tool">
-      <div>
-        <div class="presets" role="group" aria-label="Load a case">
+      <div class="panel controls" data-anim>
+        <div class="seg" role="group" aria-label="Load a case">
+          <span class="pill-bg" aria-hidden="true"></span>
           <button type="button" data-case="stress" aria-pressed="false">Stress</button>
           <button type="button" data-case="bear" aria-pressed="false">Bear</button>
           <button type="button" data-case="base" aria-pressed="true">Base</button>
           <button type="button" data-case="bull" aria-pressed="false">Bull</button>
         </div>
-        <div class="slider">
-          <label for="s-ai">AI revenue, next 12 months <output id="o-ai"></output></label>
-          <input id="s-ai" type="range" min="40" max="160" step="1">
-        </div>
-        <div class="slider">
-          <label for="s-rest">Rest of business <output id="o-rest"></output></label>
-          <input id="s-rest" type="range" min="40" max="65" step="1">
-        </div>
-        <div class="slider">
-          <label for="s-margin">Net margin (adjusted) <output id="o-margin"></output></label>
-          <input id="s-margin" type="range" min="40" max="62" step="0.5">
-        </div>
-        <div class="slider">
-          <label for="s-pe">Exit P/E <output id="o-pe"></output></label>
-          <input id="s-pe" type="range" min="8" max="35" step="0.5">
-        </div>
-        <div class="slider">
-          <label for="s-g">Following-year EPS growth <output id="o-g"></output></label>
-          <input id="s-g" type="range" min="-20" max="80" step="1">
-        </div>
-        <p class="small">Share count change for the loaded case: <span id="o-sh" class="num"></span>. Price $319.48 and the $2.60 dividend are fixed at the logged values.</p>
+        <div class="slider"><label for="s-ai"><span id="l-ai"></span> <output id="o-ai"></output></label><input id="s-ai" type="range"></div>
+        <div class="slider"><label for="s-rest"><span id="l-rest"></span> <output id="o-rest"></output></label><input id="s-rest" type="range"></div>
+        <div class="slider"><label for="s-m"><span id="l-m"></span> <output id="o-m"></output></label><input id="s-m" type="range"></div>
+        <div class="slider"><label for="s-pe">Exit P/E <output id="o-pe"></output></label><input id="s-pe" type="range"></div>
+        <div class="slider"><label for="s-g">Following-year EPS growth <output id="o-g"></output></label><input id="s-g" type="range"></div>
+        <p class="small" id="fixed-note"></p>
       </div>
-      <div class="result" aria-live="polite">
+      <div class="panel result" aria-live="polite" data-anim>
         <div>
           <div class="small">12-month price target</div>
           <div class="big" id="r-target"></div>
+          <div class="ret-line" id="r-ret"></div>
         </div>
-        <div class="row"><span>12-month return</span><span id="r-ret"></span></div>
-        <div class="row"><span>EPS, next 12 months</span><span id="r-eps"></span></div>
-        <div class="row"><span>vs consensus $19.47</span><span id="r-gap"></span></div>
-        <div class="row"><span>vs no-opinion baseline +56.8%</span><span id="r-edge"></span></div>
+        <div class="gauge" aria-hidden="true">
+          <div class="track"></div>
+          <div class="mk" id="g-today"><em>Today</em></div>
+          <div class="mk w" id="g-weighted"><em>Weighted</em></div>
+          <div class="you" id="g-you"></div>
+        </div>
+        <div class="rows">
+          <div><span>EPS, next 12 months</span><span id="r-eps"></span></div>
+          <div><span id="r-gap-l"></span><span id="r-gap"></span></div>
+          <div><span id="r-edge-l"></span><span id="r-edge"></span></div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="method">
+<section class="block" id="method" aria-labelledby="method-h">
   <div class="wrap">
-    <div class="kicker">Method</div>
-    <h2>How each call is made</h2>
-    <div class="steps">
-      <div class="step"><div class="n">01</div><p>Work out what today's price already assumes.</p></div>
-      <div class="step"><div class="n">02</div><p>Set four cases, from Stress to Bull, and give each a probability.</p></div>
-      <div class="step"><div class="n">03</div><p>Log the call with a date and grade it against a no-opinion baseline and the S&amp;P 500, misses included.</p></div>
+    <div class="sec-head">
+      <div class="kicker">Method</div>
+      <h2 id="method-h" data-split>How each call is <em>made.</em></h2>
     </div>
-    <p class="prose">Before making any calls, I tested a simple idea: do stocks that look cheap compared with their own past P/E beat the market over the next year? Across 29 large companies from 2019 to 2025, I found no reliable signal. The cheap stocks actually did slightly worse, though not by enough to mean anything. That taught me a backtest alone can't prove a model works. So instead of claiming an edge up front, Ponder logs every call with a date and grades it in public, misses included.</p>
+    <div class="steps">
+      <div class="rail" aria-hidden="true"></div>
+      <div class="panel step" data-anim><div class="n">01</div><p>Work out what today's price already assumes.</p></div>
+      <div class="panel step" data-anim><div class="n">02</div><p>Set four cases, from Stress to Bull, and give each a probability.</p></div>
+      <div class="panel step" data-anim><div class="n">03</div><p>Log the call with a date and grade it against a no-opinion baseline and the S&amp;P 500, misses included.</p></div>
+    </div>
+    <div class="panel backtest" data-anim>
+      <div class="fig"><span class="num" data-count="29">29</span><small>companies tested</small></div>
+      <p class="prose">Before making any calls, I tested a simple idea: do stocks that look cheap compared with their own past P/E beat the market over the next year? Across 29 large companies from 2019 to 2025, I found no reliable signal. The cheap stocks actually did slightly worse, though not by enough to mean anything. That taught me a backtest alone can't prove a model works. So instead of claiming an edge up front, Ponder logs every call with a date and grades it in public, misses included.</p>
+    </div>
   </div>
 </section>
 
-<section id="record">
+<section class="block" id="record" aria-labelledby="record-h">
   <div class="wrap">
-    <div class="kicker">Track record</div>
-    <h2>Every call, graded</h2>
-    <div class="tablewrap">
+    <div class="sec-head">
+      <div class="kicker">Track record</div>
+      <h2 id="record-h" data-split>Every call, <em>graded.</em></h2>
+    </div>
+    <div class="tablewrap" data-anim>
       <table>
-        <thead>
-          <tr><th scope="col">Stock</th><th scope="col">Logged</th><th scope="col">Price then</th><th scope="col">Weighted target</th><th scope="col">Expected return</th><th scope="col">Baseline</th><th scope="col">Actual</th><th scope="col">Status</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>AVGO</td><td>Nov 9, 2026</td><td>$319.48</td><td>$499.52</td><td>+57.2%</td><td>+56.8%</td><td>&ndash;</td><td><span class="pill">Open</span></td></tr>
-        </tbody>
+        <thead><tr><th scope="col">Stock</th><th scope="col">Logged</th><th scope="col">Price then</th><th scope="col">Weighted target</th><th scope="col">Expected return</th><th scope="col">Baseline</th><th scope="col">Actual</th><th scope="col">Status</th></tr></thead>
+        <tbody id="record-body"></tbody>
       </table>
     </div>
     <p class="caption">Checkpoints at each earnings report. Final grade 12 months after logging.</p>
-  </div>
-</section>
-
-<section id="follow">
-  <div class="wrap">
-    <div class="kicker">Follow</div>
-    <h2>Follow the calls</h2>
-    <div class="socials">
-      <a href="#">X</a>
-      <a href="#">Instagram</a>
-      <a href="#">TikTok</a>
-      <a href="#">YouTube</a>
-    </div>
-    <p class="small">Placeholder links until your handles are set.</p>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p><strong>Disclaimer.</strong> Ponder is for education and discussion only and is not investment, tax or legal advice. The author is not a licensed financial adviser. Scenarios, estimates and targets are the author's opinions as of the date shown and may change without notice. Figures from third parties are believed reliable but are not guaranteed. The author does not currently hold positions in the securities discussed and will disclose any future positions. You are responsible for your own investment decisions.</p>
+    <p class="foot-big" aria-hidden="true">Ponder<i>.</i></p>
+    <p><strong style="color:var(--ink)">Disclaimer.</strong> Ponder is for education and discussion only and is not investment, tax or legal advice. The author is not a licensed financial adviser. Scenarios, estimates and targets are the author's opinions as of the date shown and may change without notice. Figures from third parties are believed reliable but are not guaranteed. The author owns shares of SpaceX (SPCX), holds no position in Broadcom (AVGO), and will disclose any changes. Anthropic is a major customer of both Broadcom and SpaceX. You are responsible for your own investment decisions.</p>
     <p>&copy; 2026 Ponder</p>
+    <a class="top-link" href="#top">Back to top &uarr;</a>
   </div>
 </footer>
 
+<noscript><style>.hero [data-in]{opacity:1!important}</style></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script>
+/* =====================================================================
+   CALLS: every call on the site comes from this list.
+   To add a call, copy one block, change the values, and put it FIRST
+   (the first call is the one shown by default). Numbers in the "cases"
+   are the same drivers as the spreadsheet's Scenarios tab.
+   ===================================================================== */
+var CALLS = [
+  {
+    ticker: "SPCX",
+    name: "SpaceX",
+    status: "Open",
+    logged: "Dec 10, 2026",
+    graded: "Dec 2027",
+    checkpoint: "Feb 2027 (Q4 report)",
+    price: 139.22,
+    dividend: 0,
+    shares: 13580,
+    consensusEps: 2.91,
+    naive: 1.055,
+    segLabel: "AI revenue, next 12 months",
+    restLabel: "Starlink + launch",
+    marginLabel: "Net margin (normalized)",
+    ranges: { ai: [40, 260, 1], rest: [20, 50, 1], m: [5, 35, 0.5], pe: [10, 60, 0.5], g: [-20, 150, 1] },
+    cases: {
+      stress: { ai: 80,  rest: 29, m: 12, sh: 0.04,  pe: 20, g: 15,  p: 0.05 },
+      bear:   { ai: 110, rest: 31, m: 17, sh: 0.025, pe: 25, g: 45,  p: 0.25 },
+      base:   { ai: 140, rest: 37, m: 22, sh: 0.025, pe: 32, g: 85,  p: 0.45 },
+      bull:   { ai: 185, rest: 40, m: 25, sh: 0.015, pe: 35, g: 100, p: 0.25 }
+    },
+    forwardPE: 47.8,
+    caption: "Consensus EPS for 2027: $2.91 on a normalized basis (excluding one-time gains), per TIKR, Dec 3, 2026; 2028 consensus $5.98. Forward P/E when logged: 47.8x. Probability-weighted EPS: $2.76. The no-opinion baseline (+105.5%) assumes the P/E stays near 48x while earnings roughly double. It is kept for consistency with every other call, but fast growers' P/Es usually shrink as earnings catch up.",
+    thesis: "SpaceX is an explosively growing company powered by Musk, who is always a wild card. Its potential is huge, but at about 48 times next year's earnings, much of that growth is already in the price. I expect strong reports to keep pushing the stock higher, though by less than its earnings grow, because investors usually pay less for each dollar of profit as a company matures. If the reports keep beating expectations, it could do far better than that; weak markets or poor sentiment toward AI could hold it back.",
+    wrongIf: "The different sectors of the company don't keep growing at the rate they are now in terms of revenue, and the AI market continues to struggle or sentiment stays poor moving into 2027.",
+    firstTestTitle: "First test: Feb 2027",
+    firstTest: "The Q4 2026 report, expected in early February 2027. SpaceX hasn't confirmed the date yet.",
+    disclosure: "I own shares of SpaceX. Anthropic is SpaceX's largest customer.",
+    actual: null
+  },
+  {
+    ticker: "AVGO",
+    name: "Broadcom",
+    status: "Open",
+    logged: "Nov 9, 2026",
+    graded: "Nov 2027",
+    checkpoint: "Dec 9, 2026",
+    price: 319.48,            // price when logged
+    dividend: 2.60,           // next-12-month dividend per share
+    shares: 4937,             // diluted shares (millions)
+    consensusEps: 19.47,
+    naive: 0.568,             // no-opinion baseline return
+    segLabel: "AI revenue, next 12 months",
+    restLabel: "Rest of business",
+    marginLabel: "Net margin (adjusted)",
+    ranges: { ai: [40, 160, 1], rest: [40, 65, 1], m: [40, 62, 0.5], pe: [8, 35, 0.5], g: [-20, 80, 1] },
+    cases: {
+      stress: { ai: 65,  rest: 50, m: 48, sh: 0,      pe: 11,   g: 10, p: 0.05 },
+      bear:   { ai: 95,  rest: 52, m: 52, sh: 0,      pe: 13.5, g: 30, p: 0.225 },
+      base:   { ai: 115, rest: 53, m: 55, sh: -0.01,  pe: 18,   g: 50, p: 0.5 },
+      bull:   { ai: 130, rest: 55, m: 56, sh: -0.015, pe: 23,   g: 60, p: 0.225 }
+    },
+    forwardPE: 16.4,
+    caption: "Consensus EPS for fiscal 2027 (Nov 2026 to Oct 2027, roughly the next 12 months): $19.47, the average of 48 analysts per Yahoo Finance, Nov 8, 2026. Forward P/E when logged: 16.4x. Probability-weighted EPS: $18.29.",
+    thesis: "Broadcom stands on two legs: fast-growing AI chip sales and a steady software business. AI spending could slow, but Broadcom's long-term contracts with its biggest customers give me confidence it will hit its expected revenue. As investors see that revenue arrive, I expect them to pay more for each dollar of earnings, pushing the P/E from about 16.4x toward 18x.",
+    wrongIf: "Broadcom relies on a handful of big partners to keep spending. If their spending on AI chips and data centers falls in 2027, the growth story weakens. The nearest warning sign would be Q4 AI revenue coming in below Broadcom's own $21.7B guidance, which would likely shake investors' trust.",
+    firstTestTitle: "First test: Dec 9, 2026",
+    firstTest: "In the Q4 report, I'll be watching two things: whether AI revenue reaches the expected $21.7B, and what Broadcom says about its growth plans for next year. A fail could take a few forms, from revenue falling short to a weaker outlook for the year ahead.",
+    disclosure: "I don't own shares of Broadcom. Anthropic is one of Broadcom's largest AI chip customers.",
+    actual: null              // fill with the 12-month return when graded, e.g. 0.12
+  }
+];
+/* Calls in research, shown in the track record as "In research". Remove a line once its call is logged above. */
+var UPCOMING = [];
+</script>
 <script>
 (function () {
-  var PRICE = 319.48, DIV = 2.60, SHARES = 4937, CONS = 19.47, NAIVE = 0.568;
-  var CASES = {
-    stress: { ai: 65,  rest: 50, m: 48,  sh: 0,     pe: 11,   g: 10, p: 0.05,  label: "Stress" },
-    bear:   { ai: 95,  rest: 52, m: 52,  sh: 0,     pe: 13.5, g: 30, p: 0.225, label: "Bear" },
-    base:   { ai: 115, rest: 53, m: 55,  sh: -0.01, pe: 18,   g: 50, p: 0.5,   label: "Base" },
-    bull:   { ai: 130, rest: 55, m: 56,  sh: -0.015,pe: 23,   g: 60, p: 0.225, label: "Bull" }
-  };
-  function target(c) {
-    var eps = (c.ai + c.rest) * 1000 * (c.m / 100) / (SHARES * (1 + c.sh));
-    return { eps: eps, tgt: c.pe * eps * (1 + c.g / 100) };
-  }
-  function fmtPct(x) { return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%"; }
+  "use strict";
+  var KEYS = ["stress", "bear", "base", "bull"];
+  var LABEL = { stress: "Stress", bear: "Bear", base: "Base", bull: "Bull" };
+  var COLOR = { stress: "#ff8a7a", bear: "#f2c46b", base: "#b9a7ff", bull: "#5ce1b4" };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var hasGsap = !!window.gsap && !reduce;
+  var current = CALLS[0];
+  if (hasGsap) gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  function $(id) { return document.getElementById(id); }
+  function pct(x, d) { d = d == null ? 1 : d; return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%"; }
   function money(x) { return "$" + x.toFixed(2); }
-
-  // Chart
-  var W = 900, H = 230, L = 40, R = 30, max = 850;
-  function x(v) { return L + (v / max) * (W - L - R); }
-  var keys = ["stress", "bear", "base", "bull"];
-  var weighted = 0, svg = "";
-  svg += '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
-  for (var t = 0; t <= 800; t += 100) {
-    svg += '<line x1="' + x(t) + '" y1="40" x2="' + x(t) + '" y2="170" stroke="#263140" stroke-width="1"/>';
-    svg += '<text x="' + x(t) + '" y="192" fill="#8b97a8" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">$' + t + '</text>';
+  function money0(x) { return "$" + Math.round(x).toLocaleString("en-US"); }
+  function calc(call, c) {
+    var eps = (c.ai + c.rest) * 1000 * (c.m / 100) / (call.shares * (1 + c.sh));
+    var tgt = c.pe * eps * (1 + c.g / 100);
+    return { eps: eps, tgt: tgt, ret: (tgt + call.dividend) / call.price - 1 };
   }
-  svg += '<line x1="' + L + '" y1="120" x2="' + (W - R) + '" y2="120" stroke="#3a4757" stroke-width="1.5"/>';
-  keys.forEach(function (k) { weighted += CASES[k].p * target(CASES[k]).tgt; });
-  svg += '<line x1="' + x(PRICE) + '" y1="34" x2="' + x(PRICE) + '" y2="170" stroke="#e6ebf1" stroke-width="1.5"/>';
-  svg += '<text x="' + x(PRICE) + '" y="26" fill="#e6ebf1" font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">Today $319.48</text>';
-  svg += '<line x1="' + x(weighted) + '" y1="34" x2="' + x(weighted) + '" y2="170" stroke="#7fae8f" stroke-width="1.5" stroke-dasharray="5 4"/>';
-  svg += '<text x="' + x(weighted) + '" y="26" fill="#7fae8f" font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">Weighted $' + weighted.toFixed(0) + '</text>';
-  keys.forEach(function (k, i) {
-    var c = CASES[k], tg = target(c).tgt, r = 6 + Math.sqrt(c.p) * 26;
-    var col = k === "base" ? "#7fae8f" : (tg < PRICE ? "#d9786f" : "#6fa3d9");
-    svg += '<circle cx="' + x(tg) + '" cy="120" r="' + r.toFixed(1) + '" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="1.5"/>';
-    var ly = (i % 2 === 0) ? 214 : 66;
-    svg += '<text x="' + x(tg) + '" y="' + ly + '" fill="#e6ebf1" font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">' + c.label + ' $' + tg.toFixed(0) + ' · ' + (c.p * 100) + '%</text>';
-  });
-  svg += '</svg>';
-  document.getElementById("chart").innerHTML = svg;
+  function weighted(call) {
+    var w = { tgt: 0, ret: 0, eps: 0 };
+    KEYS.forEach(function (k) { var r = calc(call, call.cases[k]), p = call.cases[k].p; w.tgt += p * r.tgt; w.ret += p * r.ret; w.eps += p * r.eps; });
+    return w;
+  }
+  function sharePct(sh) { return sh === 0 ? "0%" : (sh < 0 ? "−" : "+") + Math.abs(sh * 100).toFixed(1).replace(/\.0$/, "") + "%"; }
 
-  // Model tool
-  var ids = { ai: "s-ai", rest: "s-rest", m: "s-margin", pe: "s-pe", g: "s-g" };
-  var shNow = CASES.base.sh;
-  function el(id) { return document.getElementById(id); }
-  function load(k) {
-    var c = CASES[k];
-    el(ids.ai).value = c.ai; el(ids.rest).value = c.rest; el(ids.m).value = c.m;
-    el(ids.pe).value = c.pe; el(ids.g).value = c.g; shNow = c.sh;
-    document.querySelectorAll(".presets button").forEach(function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-case") === k ? "true" : "false");
+  /* ---------- Render one call ---------- */
+  function renderCall(call) {
+    current = call;
+    var w = weighted(call);
+    $("call-title").innerHTML = call.ticker + " <span>(" + call.name + ")</span>";
+    $("call-dates").textContent = "Logged " + call.logged + " at the close · graded " + call.graded + " · first checkpoint " + call.checkpoint;
+    $("stats").innerHTML =
+      stat("Price when logged", money(call.price), "", call.price, "$", 2) +
+      stat("Probability-weighted target", money(w.tgt), "gold", w.tgt, "$", 2) +
+      stat("Expected 12-month return", pct(w.ret), "hl", w.ret * 100, "%", 1) +
+      stat("No-opinion baseline", pct(call.naive), "", call.naive * 100, "%", 1);
+    $("analysis-h").innerHTML = call.ticker + ": the <em>four cases.</em>";
+
+    // Case cards
+    $("cases").innerHTML = KEYS.map(function (k) {
+      var c = call.cases[k], r = calc(call, c);
+      return '<article class="panel case ' + k + '" data-anim>' +
+        '<div class="name">' + LABEL[k] + '<b style="background:' + COLOR[k] + '"></b></div>' +
+        '<div class="ret ' + (r.ret < 0 ? "neg" : "pos") + '">' + pct(r.ret) + '</div>' +
+        '<div class="tgt">Target <span>' + money0(r.tgt) + '</span> in 12 months</div>' +
+        '<div class="prob"><div class="row"><span>Probability</span><span>' + +(c.p * 100).toFixed(1) + '%</span></div>' +
+        '<div class="bar"><i style="width:' + (c.p * 100 / 0.6).toFixed(1) + '%;background:' + COLOR[k] + '"></i></div></div></article>';
+    }).join("");
+
+    // Driver table
+    var rows = [
+      [call.segLabel, function (c) { return "$" + c.ai + "B"; }],
+      [call.restLabel, function (c) { return "$" + c.rest + "B"; }],
+      [call.marginLabel, function (c) { return c.m + "%"; }],
+      ["Share count change", function (c) { return sharePct(c.sh); }],
+      ["EPS, next 12 months", function (c) { return money(calc(call, c).eps); }],
+      ["Exit P/E (on the following year's EPS)", function (c) { return c.pe.toFixed(1) + "x"; }],
+      ["Following-year EPS growth", function (c) { return c.g + "%"; }],
+      ["12-month price target", function (c) { return money0(calc(call, c).tgt); }],
+      ["12-month return (incl. dividend)", function (c) { return pct(calc(call, c).ret); }, true],
+      ["Probability", function (c) { return +(c.p * 100).toFixed(1) + "%"; }]
+    ];
+    var t = '<thead><tr><th scope="col">Driver</th>' + KEYS.map(function (k) { return '<th scope="col"' + (k === "base" ? ' class="col-base"' : "") + ">" + LABEL[k] + "</th>"; }).join("") + "</tr></thead><tbody>";
+    rows.forEach(function (row) {
+      t += "<tr><td>" + row[0] + "</td>" + KEYS.map(function (k) {
+        var c = call.cases[k], cls = [];
+        if (k === "base") cls.push("col-base");
+        if (row[2]) cls.push(calc(call, c).ret < 0 ? "neg" : "pos");
+        return "<td" + (cls.length ? ' class="' + cls.join(" ") + '"' : "") + ">" + row[1](c) + "</td>";
+      }).join("") + "</tr>";
     });
-    update();
+    $("table").innerHTML = t + "</tbody>";
+    $("table-caption").textContent = call.caption;
+    $("call-disclosure").textContent = call.disclosure ? "Disclosure: " + call.disclosure : "";
+
+    $("thesis").innerHTML =
+      article("01", "My thesis", call.thesis) +
+      article("02", "What would prove me wrong", call.wrongIf) +
+      article("03", call.firstTestTitle, call.firstTest);
+
+    // Model labels and ranges
+    $("l-ai").textContent = call.segLabel;
+    $("l-rest").textContent = call.restLabel;
+    $("l-m").textContent = call.marginLabel;
+    [["ai", "s-ai"], ["rest", "s-rest"], ["m", "s-m"], ["pe", "s-pe"], ["g", "s-g"]].forEach(function (p) {
+      var r = call.ranges[p[0]], el = $(p[1]);
+      el.min = r[0]; el.max = r[1]; el.step = r[2];
+    });
+    $("fixed-note").innerHTML = 'Share count change for the loaded case: <span class="num" id="o-sh"></span>. Price ' + money(call.price) + (call.dividend ? " and the " + money(call.dividend) + " dividend are" : " is") + " fixed at the logged values.";
+    $("r-gap-l").textContent = "vs consensus " + money(call.consensusEps);
+    $("r-edge-l").textContent = "vs no-opinion baseline " + pct(call.naive);
+    $("chart").setAttribute("aria-label", "Where " + call.ticker + " could be in 12 months: " + KEYS.map(function (k) { return LABEL[k] + " " + money0(calc(call, call.cases[k]).tgt); }).join(", ") + ", against " + money(call.price) + " when logged and a weighted target of " + money(w.tgt));
+    drawChart(true);
+    load("base", true);
+    $("marquee").innerHTML = marqueeHTML(call, w) + marqueeHTML(call, w);
   }
-  function update() {
-    var c = { ai: +el(ids.ai).value, rest: +el(ids.rest).value, m: +el(ids.m).value, pe: +el(ids.pe).value, g: +el(ids.g).value, sh: shNow };
-    el("o-ai").textContent = "$" + c.ai + "B";
-    el("o-rest").textContent = "$" + c.rest + "B";
-    el("o-margin").textContent = c.m.toFixed(1) + "%";
-    el("o-pe").textContent = c.pe.toFixed(1) + "x";
-    el("o-g").textContent = c.g + "%";
-    el("o-sh").textContent = (shNow * 100).toFixed(1) + "%";
-    var r = target(c), ret = (r.tgt + DIV) / PRICE - 1;
-    el("r-target").textContent = money(r.tgt);
-    el("r-ret").textContent = fmtPct(ret);
-    el("r-eps").textContent = money(r.eps);
-    el("r-gap").textContent = fmtPct(r.eps / CONS - 1);
-    el("r-edge").textContent = fmtPct(ret - NAIVE);
+  function stat(k, v, cls, n, unit, dec) {
+    return '<div class="stat ' + cls + '"><div class="k">' + k + '</div><div class="v" data-n="' + n + '" data-unit="' + unit + '" data-dec="' + dec + '">' + v + "</div></div>";
   }
-  Object.keys(ids).forEach(function (k) { el(ids[k]).addEventListener("input", update); });
-  document.querySelectorAll(".presets button").forEach(function (b) {
-    b.addEventListener("click", function () { load(b.getAttribute("data-case")); });
-  });
-  load("base");
+  function article(tag, h, p) {
+    return '<article class="panel" data-anim><div class="tag">' + tag + "</div><h3>" + h + "</h3><p>" + p + "</p></article>";
+  }
+  function marqueeHTML(call, w) {
+    return ["<b>" + call.ticker + "</b> " + call.status + " · expected " + pct(w.ret),
+      "Logged " + call.logged, "First checkpoint " + call.checkpoint,
+      "Weighted target <b>" + money(w.tgt) + "</b>", "Graded against a no-opinion baseline", "Misses included",
+      "Four cases: Stress, Bear, Base, Bull"].map(function (s) { return "<span>" + s + "</span>"; }).join("");
+  }
+
+  /* ---------- Chart (redrawn to fit its width) ---------- */
+  var chartDrawn = false;
+  function drawChart(animate) {
+    var call = current, box = $("chart"), W = Math.max(320, box.clientWidth || 900), narrow = W < 620;
+    var H = narrow ? 250 : 240, L = 18, R = 18, mid = narrow ? 128 : 122;
+    var tg = KEYS.map(function (k) { return calc(call, call.cases[k]).tgt; });
+    var w = weighted(call).tgt;
+    var maxV = Math.max.apply(null, tg.concat([call.price])) * 1.08;
+    var step = niceStep(maxV / (narrow ? 4 : 8));
+    function x(v) { return L + (v / maxV) * (W - L - R); }
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    s += '<defs><linearGradient id="axisg" x1="0" x2="1"><stop offset="0" stop-color="#ff8a7a" stop-opacity=".7"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#5ce1b4" stop-opacity=".7"/></linearGradient></defs>';
+    for (var v = 0; v <= maxV; v += step) {
+      s += '<line class="c-grid" x1="' + x(v) + '" y1="52" x2="' + x(v) + '" y2="' + (H - 46) + '" stroke="rgba(255,255,255,.07)"/>';
+      s += '<text class="c-grid" x="' + x(v) + '" y="' + (H - 26) + '" fill="#5b6174" font-family="Geist Mono, monospace" font-size="11" text-anchor="middle">$' + v + "</text>";
+    }
+    s += '<line class="c-axis" x1="' + L + '" y1="' + mid + '" x2="' + (W - R) + '" y2="' + mid + '" stroke="url(#axisg)" stroke-width="1.5"/>';
+    s += '<g class="c-today"><line x1="' + x(call.price) + '" y1="44" x2="' + x(call.price) + '" y2="' + (H - 46) + '" stroke="#eef0f6" stroke-width="1.5"/>' +
+      '<text x="' + x(call.price) + '" y="34" fill="#eef0f6" font-family="Geist, sans-serif" font-size="12" text-anchor="middle">Logged ' + money(call.price) + "</text></g>";
+    s += '<g class="c-w"><line x1="' + x(w) + '" y1="44" x2="' + x(w) + '" y2="' + (H - 46) + '" stroke="#f2c46b" stroke-width="1.5" stroke-dasharray="4 4"/>' +
+      '<text x="' + x(w) + '" y="' + (H - 6) + '" fill="#f2c46b" font-family="Geist, sans-serif" font-size="12" text-anchor="middle">Weighted ' + money0(w) + "</text></g>";
+    KEYS.forEach(function (k, i) {
+      var c = call.cases[k], cx = x(tg[i]), r = 7 + Math.sqrt(c.p) * (narrow ? 20 : 28);
+      s += '<g class="c-dot" style="transform-origin:' + cx + "px " + mid + 'px"><circle cx="' + cx + '" cy="' + mid + '" r="' + (r + 8) + '" fill="' + COLOR[k] + '" fill-opacity=".08"/>' +
+        '<circle cx="' + cx + '" cy="' + mid + '" r="' + r.toFixed(1) + '" fill="' + COLOR[k] + '" fill-opacity=".25" stroke="' + COLOR[k] + '" stroke-width="1.5"/></g>';
+      var ly = i % 2 === 0 ? mid + r + 22 : mid - r - 12;
+      s += '<text class="c-lbl" x="' + cx + '" y="' + ly + '" fill="#eef0f6" font-family="Geist, sans-serif" font-size="12" text-anchor="middle">' + LABEL[k] + " " + money0(tg[i]) + '<tspan fill="#8b91a3"> · ' + +(c.p * 100).toFixed(1) + "%</tspan></text>";
+    });
+    box.innerHTML = s + "</svg>";
+    if (animate && hasGsap && chartDrawn === false) {
+      chartDrawn = true;
+      var q = function (sel) { return box.querySelectorAll(sel); };
+      gsap.set(q(".c-grid"), { autoAlpha: 0 });
+      gsap.set(q(".c-axis"), { scaleX: 0, transformOrigin: "0% 50%" });
+      gsap.set(q(".c-today, .c-w"), { autoAlpha: 0, y: 10 });
+      gsap.set(q(".c-dot"), { scale: 0 });
+      gsap.set(q(".c-lbl"), { autoAlpha: 0, y: 8 });
+      gsap.timeline({ scrollTrigger: { trigger: box, start: "top 85%", once: true }, defaults: { ease: "power3.out" } })
+        .to(q(".c-grid"), { autoAlpha: 1, duration: 0.6, stagger: 0.02 })
+        .to(q(".c-axis"), { scaleX: 1, duration: 1.1, ease: "power2.inOut" }, 0.1)
+        .to(q(".c-today"), { autoAlpha: 1, y: 0, duration: 0.6 }, 0.5)
+        .to(q(".c-dot"), { scale: 1, duration: 1, ease: "elastic.out(1, 0.55)", stagger: 0.12 }, 0.7)
+        .to(q(".c-lbl"), { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.95)
+        .to(q(".c-w"), { autoAlpha: 1, y: 0, duration: 0.7 }, 1.3);
+    }
+  }
+  function niceStep(raw) {
+    var p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  var rt;
+  window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { drawChart(false); placeGauge(); moveSeg(); }, 150); });
+
+  /* ---------- Model tool ---------- */
+  var ids = { ai: "s-ai", rest: "s-rest", m: "s-m", pe: "s-pe", g: "s-g" };
+  var shNow = 0, shownTarget = null, gaugeMax = 1;
+  function load(k, instant) {
+    var c = current.cases[k];
+    Object.keys(ids).forEach(function (key) { $(ids[key]).value = c[key]; });
+    shNow = c.sh;
+    document.querySelectorAll(".seg button").forEach(function (b, i) {
+      var on = b.getAttribute("data-case") === k;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    moveSeg();
+    update(instant);
+  }
+  function moveSeg() {
+    var btns = document.querySelectorAll(".seg button"), bg = document.querySelector(".seg .pill-bg");
+    btns.forEach(function (b, i) { if (b.getAttribute("aria-pressed") === "true") bg.style.transform = "translateX(" + (i * 100) + "%)"; });
+  }
+  function update(instant) {
+    var c = { ai: +$(ids.ai).value, rest: +$(ids.rest).value, m: +$(ids.m).value, pe: +$(ids.pe).value, g: +$(ids.g).value, sh: shNow };
+    $("o-ai").textContent = "$" + c.ai + "B";
+    $("o-rest").textContent = "$" + c.rest + "B";
+    $("o-m").textContent = c.m.toFixed(1) + "%";
+    $("o-pe").textContent = c.pe.toFixed(1) + "x";
+    $("o-g").textContent = c.g + "%";
+    var sh = $("o-sh"); if (sh) sh.textContent = (shNow * 100).toFixed(1) + "%";
+    Object.keys(ids).forEach(function (key) {
+      var el = $(ids[key]); el.style.setProperty("--fill", ((el.value - el.min) / (el.max - el.min) * 100) + "%");
+    });
+    var r = calc(current, c);
+    $("r-ret").textContent = pct(r.ret) + " in 12 months";
+    $("r-ret").className = "ret-line " + (r.ret < 0 ? "neg" : "pos");
+    $("r-eps").textContent = money(r.eps);
+    $("r-gap").textContent = pct(r.eps / current.consensusEps - 1);
+    $("r-edge").textContent = pct(r.ret - current.naive);
+    tweenTarget(r.tgt, instant);
+    placeGauge(r.tgt);
+  }
+  function tweenTarget(v, instant) {
+    var el = $("r-target");
+    if (!hasGsap || instant || shownTarget === null) { shownTarget = v; el.textContent = money(v); return; }
+    var s = { v: shownTarget };
+    gsap.to(s, { v: v, duration: 0.45, ease: "power2.out", overwrite: true, onUpdate: function () { shownTarget = s.v; el.textContent = money(s.v); } });
+  }
+  var lastTgt = 0;
+  function placeGauge(t) {
+    if (t != null) lastTgt = t;
+    var call = current, maxT = Math.max.apply(null, KEYS.map(function (k) { return calc(call, call.cases[k]).tgt; }));
+    gaugeMax = Math.max(maxT, call.price) * 1.1;
+    var pos = function (v) { return Math.max(0, Math.min(100, v / gaugeMax * 100)) + "%"; };
+    $("g-today").style.left = pos(call.price);
+    $("g-weighted").style.left = pos(weighted(call).tgt);
+    $("g-you").style.left = pos(lastTgt);
+  }
+  Object.keys(ids).forEach(function (k) { $(ids[k]).addEventListener("input", function () { update(false); }); });
+  document.querySelectorAll(".seg button").forEach(function (b) { b.addEventListener("click", function () { load(b.getAttribute("data-case")); }); });
+
+  /* ---------- Track record ---------- */
+  function renderRecord() {
+    var html = CALLS.map(function (c) {
+      var w = weighted(c);
+      return "<tr><td>" + c.ticker + "</td><td>" + c.logged + "</td><td>" + money(c.price) + "</td><td>" + money(w.tgt) + "</td><td>" + pct(w.ret) + "</td><td>" + pct(c.naive) + "</td><td>" + (c.actual == null ? "–" : pct(c.actual)) + '</td><td><span class="pill">' + c.status + "</span></td></tr>";
+    }).join("");
+    html += UPCOMING.map(function (u) {
+      return "<tr><td>" + u.ticker + '</td><td colspan="6" style="font-family:var(--body);color:var(--muted);text-align:left">' + u.name + ': research underway, call not logged yet</td><td><span class="pill soon">In research</span></td></tr>';
+    }).join("");
+    $("record-body").innerHTML = html;
+  }
+
+  /* ---------- Tabs (only when there is more than one call) ---------- */
+  function renderTabs() {
+    var tabs = document.querySelector(".tabs");
+    if (CALLS.length < 2) return;
+    tabs.hidden = false;
+    tabs.innerHTML = CALLS.map(function (c, i) { return '<button role="tab" aria-selected="' + (i === 0) + '" data-i="' + i + '">' + c.ticker + "</button>"; }).join("");
+    tabs.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      tabs.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+      chartDrawn = false; shownTarget = null;
+      renderCall(CALLS[+b.getAttribute("data-i")]);
+      if (hasGsap) gsap.from("#stats .v, #cases .case", { autoAlpha: 0, y: 14, stagger: 0.05, duration: 0.5, ease: "power3.out" });
+    });
+  }
+
+  /* ---------- Navigation: active link, sliding indicator, mobile menu ---------- */
+  var nav = document.querySelector(".nav"), indicator = document.querySelector(".indicator");
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll(".links a"));
+  function setActive(id) {
+    var found = null;
+    navLinks.forEach(function (a) { var on = a.getAttribute("href") === "#" + id; a.setAttribute("aria-current", on ? "true" : "false"); if (on) found = a; });
+    if (found) { indicator.style.opacity = 1; indicator.style.width = found.offsetWidth + "px"; indicator.style.transform = "translateX(" + found.offsetLeft + "px)"; }
+    else indicator.style.opacity = 0;
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    document.querySelectorAll("main section[id], header#top").forEach(function (s) { io.observe(s); });
+  }
+  var progress = document.querySelector(".progress");
+  window.addEventListener("scroll", function () {
+    var h = document.documentElement, p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+    progress.style.transform = "scaleX(" + p + ")";
+    nav.classList.toggle("scrolled", h.scrollTop > 40);
+  }, { passive: true });
+  var menuBtn = document.querySelector(".menu-btn"), overlay = $("overlay");
+  function setMenu(open) {
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.querySelector(".sr").textContent = open ? "Close menu" : "Open menu";
+    overlay.classList.toggle("open", open);
+    overlay.setAttribute("aria-hidden", open ? "false" : "true");
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  menuBtn.addEventListener("click", function () { setMenu(menuBtn.getAttribute("aria-expanded") !== "true"); });
+  overlay.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+
+  /* ---------- First render ---------- */
+  renderTabs();
+  renderCall(CALLS[0]);
+  renderRecord();
+  document.querySelector("[data-latest]").textContent = "Latest: " + CALLS[0].ticker;
+
+  /* ---------- Motion (skipped with reduced motion or if GSAP failed to load) ---------- */
+  var html = document.documentElement;
+  if (!hasGsap) { html.classList.remove("intro"); return; }
+
+  function run() {
+    // Hero opening: aurora breathes in, headline rises word by word, then the rest.
+    var title = SplitText.create(".hero-title", { type: "words", mask: "words" });
+    gsap.set(".hero-title", { autoAlpha: 1 });
+    gsap.set(".hero [data-in]", { autoAlpha: 0, y: 22 });
+    html.classList.remove("intro");
+    gsap.timeline({ defaults: { ease: "power4.out" } })
+      .from(".aurora b", { scale: 0.6, autoAlpha: 0, duration: 2.2, stagger: 0.2, ease: "power2.out" }, 0)
+      .to(".hero .kicker", { autoAlpha: 1, y: 0, duration: 0.8 }, 0.15)
+      .from(title.words, { yPercent: 110, rotation: 3, duration: 1.2, stagger: 0.07 }, 0.25)
+      .to(".hero .lede, .hero-actions, .hero .notice", { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.12 }, 0.85)
+      .to(".marquee", { autoAlpha: 1, y: 0, duration: 1 }, 1.2);
+
+    // Aurora drifts slowly, forever.
+    gsap.to(".aurora .a1", { xPercent: 18, yPercent: 10, duration: 14, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to(".aurora .a2", { xPercent: -16, yPercent: 14, duration: 17, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to(".aurora .a3", { xPercent: 12, yPercent: -12, duration: 12, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to(".hero .wrap", { yPercent: -12, autoAlpha: 0.2, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+
+    // Section headings: word-by-word rise as they enter.
+    document.querySelectorAll("[data-split]").forEach(function (h) {
+      SplitText.create(h, { type: "words", mask: "words", onSplit: function (self) {
+        return gsap.from(self.words, { yPercent: 110, rotation: 3, duration: 1, stagger: 0.06, ease: "power4.out", scrollTrigger: { trigger: h, start: "top 88%", once: true } });
+      } });
+    });
+
+    // Panels: grouped, staggered rise.
+    gsap.set("[data-anim]", { autoAlpha: 0 });
+    ScrollTrigger.batch("[data-anim]", {
+      start: "top 88%", once: true,
+      onEnter: function (els) { gsap.fromTo(els, { autoAlpha: 0, y: 46, scale: 0.97 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.95, ease: "back.out(1.3)", stagger: 0.1, clearProps: "transform" }); }
+    });
+
+    // Stats count up.
+    ScrollTrigger.create({ trigger: "#stats", start: "top 88%", once: true, onEnter: function () {
+      document.querySelectorAll("#stats .v").forEach(function (el) {
+        var n = +el.dataset.n, unit = el.dataset.unit, dec = +el.dataset.dec, s = { v: 0 };
+        gsap.to(s, { v: n, duration: 1.6, ease: "power3.out", onUpdate: function () {
+          el.textContent = unit === "$" ? "$" + s.v.toFixed(dec) : (s.v >= 0 ? "+" : "−") + Math.abs(s.v).toFixed(dec) + "%";
+        } });
+      });
+    } });
+    document.querySelectorAll("[data-count]").forEach(function (el) {
+      var s = { v: 0 };
+      ScrollTrigger.create({ trigger: el, start: "top 90%", once: true, onEnter: function () { gsap.to(s, { v: +el.dataset.count, duration: 1.4, ease: "power3.out", onUpdate: function () { el.textContent = Math.round(s.v); } }); } });
+    });
+
+    // Probability bars fill.
+    ScrollTrigger.create({ trigger: "#cases", start: "top 85%", once: true, onEnter: function () {
+      gsap.from("#cases .bar i", { scaleX: 0, duration: 1.3, ease: "power3.out", stagger: 0.1, delay: 0.3 });
+    } });
+
+    // Method rail draws with scroll.
+    gsap.from(".steps .rail", { scaleX: 0, ease: "none", scrollTrigger: { trigger: ".steps", start: "top 80%", end: "bottom 60%", scrub: 0.6 } });
+
+    // Magnetic buttons (mouse only).
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll("[data-magnet]").forEach(function (el) {
+        var xTo = gsap.quickTo(el, "x", { duration: 0.6, ease: "elastic.out(1, 0.45)" });
+        var yTo = gsap.quickTo(el, "y", { duration: 0.6, ease: "elastic.out(1, 0.45)" });
+        el.addEventListener("mousemove", function (e) { var r = el.getBoundingClientRect(); xTo((e.clientX - r.left - r.width / 2) * 0.25); yTo((e.clientY - r.top - r.height / 2) * 0.35); });
+        el.addEventListener("mouseleave", function () { xTo(0); yTo(0); });
+      });
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
 })();
 </script>
 </body>
