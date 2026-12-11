@@ -203,6 +203,12 @@ tr:last-child td { border-bottom: 0; }
 .thesis .tag { font-family: var(--mono); font-size: 12px; color: var(--violet); letter-spacing: 0.1em; text-transform: uppercase; }
 .thesis h3 { margin: 14px 0 12px; }
 .thesis p { margin: 0; font-size: 15.5px; color: #d6d9e3; }
+.checkpoints { display: grid; gap: 14px; margin-top: 14px; }
+.checkpoints:empty { display: none; }
+.checkpoints article { padding: 26px; }
+.checkpoints .tag { font-family: var(--mono); font-size: 12px; color: var(--mint); letter-spacing: 0.1em; text-transform: uppercase; }
+.checkpoints h3 { margin: 14px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.checkpoints p { margin: 0; font-size: 15.5px; color: #d6d9e3; }
 
 /* ---------- Model ---------- */
 .tool { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -344,6 +350,7 @@ footer p { max-width: 80ch; font-size: 13px; color: var(--muted); }
       <p class="caption" id="table-caption"></p>
     </details>
     <div class="thesis" id="thesis"></div>
+    <div class="checkpoints" id="checkpoints" aria-label="Checkpoints"></div>
   </div>
 </section>
 
@@ -510,6 +517,14 @@ var CALLS = [
     firstTestTitle: "First test: Dec 9, 2026",
     firstTest: "In the Q4 report, I'll be watching two things: whether AI revenue reaches the expected $21.7B, and what Broadcom says about its growth plans for next year. A fail could take a few forms, from revenue falling short to a weaker outlook for the year ahead.",
     disclosure: "I don't own shares of Broadcom. Anthropic is one of Broadcom's largest AI chip customers.",
+    /* Checkpoints: add one after each earnings report. The call above stays as logged. */
+    checkpoints: [
+      {
+        title: "Checkpoint 1: Dec 9, 2026",
+        result: "First test passed",
+        text: "Q4 AI revenue came in at $22.3B, above Broadcom's own $21.7B guidance. Broadcom raised its fiscal 2027 AI revenue target to $125B from $115B, which sits between my Base ($115B) and Bull ($130B) cases. One soft spot: gross margin is guided down to about 71% from 73%. The stock closed at $322.66 on Dec 10, up 1.0% from the $319.48 logging price, while SPY fell 6.5% over the same stretch. The locked call stays as logged. Next checkpoint: the Q1 report, around March 2027."
+      }
+    ],
     actual: null              // fill with the 12-month return when graded, e.g. 0.12
   }
 ];
@@ -597,6 +612,9 @@ var UPCOMING = [];
       article("01", "My thesis", call.thesis) +
       article("02", "What would prove me wrong", call.wrongIf) +
       article("03", call.firstTestTitle, call.firstTest);
+    $("checkpoints").innerHTML = (call.checkpoints || []).map(function (c, i) {
+      return '<article class="panel" data-anim><div class="tag">Checkpoint ' + (i + 1) + "</div><h3>" + c.title + ' <span class="pill">' + c.result + "</span></h3><p>" + c.text + "</p></article>";
+    }).join("");
 
     // Model labels and ranges
     $("l-ai").textContent = call.segLabel;
